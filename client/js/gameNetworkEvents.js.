@@ -1,0 +1,42 @@
+
+import { getSocket } from "./socketClient.js";
+
+export function setupGameNetworkEvents(callbacks = {}) {
+  const socket = getSocket();
+
+  if (!socket) return false;
+
+  socket.on("GAME_STATE", data => {
+    callbacks.onState?.(data);
+  });
+
+  socket.on("GAME_ACTION", data => {
+    callbacks.onAction?.(data);
+  });
+
+  socket.on("PLAYER_JOINED", data => {
+    callbacks.onPlayerJoined?.(data);
+  });
+
+  socket.on("PLAYER_LEFT", data => {
+    callbacks.onPlayerLeft?.(data);
+  });
+
+  socket.on("GAME_ERROR", data => {
+    callbacks.onError?.(data);
+  });
+
+  return true;
+}
+
+export function removeGameNetworkEvents() {
+  const socket = getSocket();
+
+  if (!socket) return;
+
+  socket.off("GAME_STATE");
+  socket.off("GAME_ACTION");
+  socket.off("PLAYER_JOINED");
+  socket.off("PLAYER_LEFT");
+  socket.off("GAME_ERROR");
+}

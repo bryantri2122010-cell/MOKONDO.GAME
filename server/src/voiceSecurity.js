@@ -7,10 +7,29 @@ function setupVoiceSecurity(io, socket) {
     if (!gameRoom || !voiceRoom) return;
     if (gameRoom !== voiceRoom) return;
 
-    socket.join("voice:" + voiceRoom);
-    socket.data.voiceRoom = voiceRoom;
+    const voiceChannel = "voice:" + gameRoom;
 
-    socket.to("voice:" + voiceRoom).emit(
+    if (socket.data.voiceRoom === gameRoom) return;
+
+    if (socket.data.voiceRoom) {
+      socket.leave("voice:" + socket.data.voiceRoom);
+    }
+
+    const existingPlayers = Array.from(
+      io.sockets.sockets.values()
+    )
+      .filter(player =>
+        player.id !== socket.id &&
+        player.data.voiceRoom === gameRoom
+      )
+      .map(player => player.id);
+
+    socket.join(voiceChannel);
+    socket.data.voiceRoom = gameRoom;
+
+    socket.emit("VOICE_PLAYERS", existingPlayers);
+
+    socket.to(voiceChannel).emit(
       "VOICE_PLAYER_JOINED",
       socket.id
     );
@@ -21,24 +40,28 @@ function setupVoiceSecurity(io, socket) {
 
     if (!voiceRoom) return;
 
-    socket.to("voice:" + voiceRoom).emit(
+    const voiceChannel = "voice:" + voiceRoom;
+
+    socket.to(voiceChannel).emit(
       "VOICE_PLAYER_LEFT",
       socket.id
     );
 
-    socket.leave("voice:" + voiceRoom);
+    socket.leave(voiceChannel);
     socket.data.voiceRoom = null;
   });
 
   socket.on("disconnect", () => {
     const voiceRoom = socket.data.voiceRoom;
 
-    if (voiceRoom) {
-      socket.to("voice:" + voiceRoom).emit(
-        "VOICE_PLAYER_LEFT",
-        socket.id
-      );
-    }
+    if (!voiceRoom) return;
+
+    socket.to("voice:" + voiceRoom).emit(
+      "VOICE_PLAYER_LEFT",
+      socket.id
+    );
+
+    socket.data.voiceRoom = null;
   });
 }
 

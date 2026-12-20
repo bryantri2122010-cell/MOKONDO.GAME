@@ -4,8 +4,8 @@ const {
 } = require("./voiceSignaling");
 
 const {
-  setupVoiceRoom
-} = require("./voiceSetup");
+  setupVoiceSecurity
+} = require("./voiceSecurity");
 
 const {
   setupChat
@@ -23,22 +23,22 @@ function setupSocket(io) {
   io.on("connection", socket => {
     console.log("Pemain terhubung:", socket.id);
 
-    // GAME SYSTEM
+    // GAME
     setupGameSync(io, socket);
     setupGameActions(io, socket);
 
-    // NETWORK PING
+    // PING
     socket.on("PING", () => {
       socket.emit("PONG", {
         timestamp: Date.now()
       });
     });
 
-    // VOICE SYSTEM
+    // VOICE
     setupVoiceSignaling(io, socket);
-    setupVoiceRoom(io, socket);
+    setupVoiceSecurity(io, socket);
 
-    // CHAT SYSTEM
+    // CHAT
     setupChat(io, socket);
 
     socket.on("disconnect", () => {

@@ -1,0 +1,37 @@
+export const quests = [
+  {
+    id: 1,
+    title: "Jelajahi Hutan",
+    description: "Kumpulkan 5 diamond",
+    target: 5,
+    progress: 0,
+    completed: false
+  },
+  {
+    id: 2,
+    title: "Pemburu Monster",
+    description: "Kalahkan 3 monster",
+    target: 3,
+    progress: 0,
+    completed: false
+  }
+];
+
+export function updateQuest(id, amount = 1) {
+  const quest = quests.find(item => item.id === id);
+
+  if (!quest || quest.completed) return;
+
+  quest.progress = Math.min(
+    quest.progress + amount,
+    quest.target
+  );
+
+  if (quest.progress >= quest.target) {
+    quest.completed = true;
+  }
+}
+
+export function getQuestList() {
+  return quests;
+}

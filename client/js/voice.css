@@ -1,0 +1,25 @@
+.voice-indicator {
+  background: #123c2b;
+  color: #ffffff;
+  border: 1px solid #39e68b;
+  border-radius: 12px;
+  padding: 8px 12px;
+  font-size: 13px;
+  margin: 5px;
+}
+
+.voice-button {
+  background: linear-gradient(135deg, #16a34a, #064e3b);
+  color: white;
+  border: 2px solid #4ade80;
+  border-radius: 50%;
+  width: 55px;
+  height: 55px;
+  font-size: 23px;
+}
+
+.voice-button.muted {
+  background: #991b1b;
+  border-color: #ef4444;
+}
+

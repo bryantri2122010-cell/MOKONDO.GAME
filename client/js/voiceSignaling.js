@@ -1,7 +1,20 @@
 
 function setupVoiceSignaling(io, socket) {
+  function canSignal(data) {
+    if (!data?.target) return false;
+
+    const voiceRoom = socket.data.voiceRoom;
+    if (!voiceRoom) return false;
+
+    const target = io.sockets.sockets.get(data.target);
+
+    if (!target) return false;
+
+    return target.data.voiceRoom === voiceRoom;
+  }
+
   socket.on("VOICE_OFFER", data => {
-    if (!data?.target || !data?.offer) return;
+    if (!data?.offer || !canSignal(data)) return;
 
     io.to(data.target).emit("VOICE_OFFER", {
       sender: socket.id,
@@ -10,7 +23,7 @@ function setupVoiceSignaling(io, socket) {
   });
 
   socket.on("VOICE_ANSWER", data => {
-    if (!data?.target || !data?.answer) return;
+    if (!data?.answer || !canSignal(data)) return;
 
     io.to(data.target).emit("VOICE_ANSWER", {
       sender: socket.id,
@@ -19,7 +32,7 @@ function setupVoiceSignaling(io, socket) {
   });
 
   socket.on("VOICE_ICE", data => {
-    if (!data?.target || !data?.candidate) return;
+    if (!data?.candidate || !canSignal(data)) return;
 
     io.to(data.target).emit("VOICE_ICE", {
       sender: socket.id,

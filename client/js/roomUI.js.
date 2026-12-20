@@ -1,0 +1,69 @@
+import {
+  joinRoom,
+  leaveRoom,
+  onRoomJoined,
+  onRoomError,
+  onRoomPlayers
+} from "./roomConnection.js";
+
+let currentRoom = null;
+
+export function setupRoomUI() {
+  const status = document.getElementById("roomStatus");
+  const players = document.getElementById("roomPlayers");
+  const joinButton = document.getElementById("joinRoomButton");
+  const leaveButton = document.getElementById("leaveRoomButton");
+  const roomInput = document.getElementById("roomIdInput");
+  const nameInput = document.getElementById("playerNameInput");
+
+  if (joinButton) {
+    joinButton.addEventListener("click", () => {
+      const roomId = roomInput?.value.trim();
+      const playerName = nameInput?.value.trim();
+
+      if (!roomId || !playerName) {
+        if (status) status.textContent = "Isi ID room dan nama pemain!";
+        return;
+      }
+
+      if (joinRoom(roomId, playerName)) {
+        currentRoom = roomId;
+        if (status) status.textContent = "Meminta bergabung ke room...";
+      } else {
+        if (status) status.textContent = "Server belum terhubung!";
+      }
+    });
+  }
+
+  if (leaveButton) {
+    leaveButton.addEventListener("click", () => {
+      if (currentRoom) leaveRoom(currentRoom);
+      currentRoom = null;
+      if (status) status.textContent = "Keluar dari room.";
+      if (players) players.innerHTML = "";
+    });
+  }
+
+  onRoomJoined(data => {
+    if (status) {
+      status.textContent = "Berhasil bergabung: " + (data.roomId || currentRoom);
+    }
+  });
+
+  onRoomError(data => {
+    if (status) status.textContent = data.message || "Gagal bergabung ke room.";
+  });
+
+  onRoomPlayers(data => {
+    if (!players) return;
+
+    const list = Array.isArray(data.players) ? data.players : [];
+    players.replaceChildren();
+
+    list.forEach(player => {
+      const item = document.createElement("div");
+      item.textContent = player.playerName || player.name || "Pemain";
+      players.appendChild(item);
+    });
+  });
+}

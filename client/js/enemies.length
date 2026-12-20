@@ -1,0 +1,44 @@
+export const enemies = [];
+
+export function createEnemies(width, height) {
+  enemies.length = 0;
+
+  for (let i = 0; i < 5; i++) {
+    enemies.push({
+      x: 80 + Math.random() * (width - 160),
+      y: 80 + Math.random() * (height - 160),
+      hp: 3,
+      alive: true,
+      speed: 35
+    });
+  }
+}
+
+export function updateEnemies(delta, player) {
+  enemies.forEach(enemy => {
+    if (!enemy.alive) return;
+
+    const dx = player.x - enemy.x;
+    const dy = player.y - enemy.y;
+    const distance = Math.hypot(dx, dy);
+
+    if (distance > 25) {
+      enemy.x += dx / distance * enemy.speed * delta / 1000;
+      enemy.y += dy / distance * enemy.speed * delta / 1000;
+    }
+  });
+}
+
+export function drawEnemies(ctx) {
+  enemies.forEach(enemy => {
+    if (!enemy.alive) return;
+
+    ctx.fillStyle = "#a62b35";
+    ctx.beginPath();
+    ctx.arc(enemy.x, enemy.y, 15, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "white";
+    ctx.fillRect(enemy.x - 10, enemy.y - 23, 20, 4);
+  });
+}

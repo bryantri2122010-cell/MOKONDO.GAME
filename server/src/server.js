@@ -3,6 +3,7 @@ const express = require("express");
 const http = require("http");
 const cors = require("cors");
 const { Server } = require("socket.io");
+const { setupSocket } = require("./socket");
 
 const app = express();
 const server = http.createServer(app);
@@ -17,23 +18,18 @@ const io = new Server(server, {
   }
 });
 
+setupSocket(io);
+
 app.get("/", (req, res) => {
   res.json({
     game: "MOKONDO GAME",
-    status: "SERVER ONLINE"
-  });
-});
-
-io.on("connection", socket => {
-  console.log("Pemain terhubung:", socket.id);
-
-  socket.on("disconnect", () => {
-    console.log("Pemain keluar:", socket.id);
+    status: "SERVER ONLINE",
+    version: "1.0.0"
   });
 });
 
 const PORT = process.env.PORT || 3000;
 
 server.listen(PORT, () => {
-  console.log("MOKONDO SERVER berjalan di port", PORT);
+  console.log("MOKONDO SERVER aktif:", PORT);
 });

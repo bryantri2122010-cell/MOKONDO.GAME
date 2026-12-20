@@ -23,13 +23,22 @@ function setupSocket(io) {
   io.on("connection", socket => {
     console.log("Pemain terhubung:", socket.id);
 
-    // GAME
+    // GAME SYSTEM
     setupGameSync(io, socket);
     setupGameActions(io, socket);
 
-    // VOICE DAN CHAT
+    // NETWORK PING
+    socket.on("PING", () => {
+      socket.emit("PONG", {
+        timestamp: Date.now()
+      });
+    });
+
+    // VOICE SYSTEM
     setupVoiceSignaling(io, socket);
     setupVoiceRoom(io, socket);
+
+    // CHAT SYSTEM
     setupChat(io, socket);
 
     socket.on("disconnect", () => {

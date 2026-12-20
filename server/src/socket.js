@@ -1,3 +1,4 @@
+ 
 const {
   setupVoiceSignaling
 } = require("./voiceSignaling");
@@ -10,10 +11,23 @@ const {
   setupChat
 } = require("./chat");
 
+const {
+  setupGameSync
+} = require("./gameSync");
+
+const {
+  setupGameActions
+} = require("./gameActions");
+
 function setupSocket(io) {
   io.on("connection", socket => {
     console.log("Pemain terhubung:", socket.id);
 
+    // GAME
+    setupGameSync(io, socket);
+    setupGameActions(io, socket);
+
+    // VOICE DAN CHAT
     setupVoiceSignaling(io, socket);
     setupVoiceRoom(io, socket);
     setupChat(io, socket);

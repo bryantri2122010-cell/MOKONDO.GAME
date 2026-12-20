@@ -1,0 +1,70 @@
+export const world = {
+  trees: [],
+  diamonds: []
+};
+
+export function createWorld(width, height) {
+  world.trees = [];
+  world.diamonds = [];
+
+  for (let i = 0; i < 45; i++) {
+    world.trees.push({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      size: 20 + Math.random() * 25
+    });
+  }
+
+  for (let i = 0; i < 12; i++) {
+    world.diamonds.push({
+      x: 40 + Math.random() * (width - 80),
+      y: 40 + Math.random() * (height - 80),
+      active: true
+    });
+  }
+}
+
+export function drawWorld(ctx, width, height) {
+  ctx.fillStyle = "#77bd54";
+  ctx.fillRect(0, 0, width, height);
+
+  // Rumput dan jalur hutan
+  ctx.fillStyle = "#c5a66a";
+  ctx.beginPath();
+  ctx.moveTo(width * .42, 0);
+  ctx.lineTo(width * .58, 0);
+  ctx.lineTo(width * .66, height);
+  ctx.lineTo(width * .34, height);
+  ctx.closePath();
+  ctx.fill();
+
+  // Pepohonan
+  for (const tree of world.trees) {
+    ctx.fillStyle = "#704626";
+    ctx.fillRect(tree.x - 5, tree.y, 10, tree.size);
+
+    ctx.fillStyle = "#176b32";
+    ctx.beginPath();
+    ctx.arc(tree.x, tree.y, tree.size, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#36a849";
+    ctx.beginPath();
+    ctx.arc(tree.x - 7, tree.y - 7, tree.size * .55, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Diamond
+  for (const gem of world.diamonds) {
+    if (!gem.active) continue;
+
+    ctx.fillStyle = "#20edff";
+    ctx.beginPath();
+    ctx.moveTo(gem.x, gem.y - 11);
+    ctx.lineTo(gem.x + 9, gem.y);
+    ctx.lineTo(gem.x, gem.y + 11);
+    ctx.lineTo(gem.x - 9, gem.y);
+    ctx.closePath();
+    ctx.fill();
+  }
+}

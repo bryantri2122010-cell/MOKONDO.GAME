@@ -1,0 +1,50 @@
+
+const {
+  updatePlayerState,
+  getPublicRoomState,
+  removePlayerState
+} = require("./gameState");
+
+function setupGameSync(io, socket) {
+  socket.on("PLAYER_MOVE", data => {
+    const roomId = socket.data.roomId;
+
+    if (!roomId) return;
+
+    const x = Number(data?.x);
+    const y = Number(data?.y);
+
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    if (Math.abs(x) > 100000 || Math.abs(y) > 100000) return;
+
+    updatePlayerState(roomId, socket.id, {
+      x,
+      y,
+      direction: data.direction
+    });
+
+    socket.to(roomId).emit("PLAYER_MOVED", {
+      id: socket.id,
+      x,
+      y,
+      direction: data.direction || "down"
+    });
+  });
+
+  socket.on("GAME_STATE_REQUEST", () => {
+    const roomId = socket.data.roomId;
+    if (!roomId) return;
+
+    socket.emit("GAME_STATE", getPublicRoomState(roomId));
+  });
+
+  socket.on("disconnect", () => {
+    const roomId = socket.data.roomId;
+
+    if (roomId) {
+      removePlayerState(roomId, socket.id);
+    }
+  });
+}
+
+module.exports = { setupGameSync };

@@ -1,0 +1,45 @@
+
+import { getSocket } from "./socketClient.js";
+
+export function joinRoom(roomId, playerName) {
+  const socket = getSocket();
+
+  if (!socket?.connected) {
+    return false;
+  }
+
+  if (!roomId || !playerName) {
+    return false;
+  }
+
+  socket.emit("ROOM_JOIN", {
+    roomId,
+    playerName
+  });
+
+  return true;
+}
+
+export function leaveRoom(roomId) {
+  const socket = getSocket();
+
+  if (!socket?.connected) return false;
+
+  socket.emit("ROOM_LEAVE", { roomId });
+  return true;
+}
+
+export function onRoomJoined(callback) {
+  const socket = getSocket();
+  if (socket) socket.on("ROOM_JOINED", callback);
+}
+
+export function onRoomError(callback) {
+  const socket = getSocket();
+  if (socket) socket.on("ROOM_ERROR", callback);
+}
+
+export function onRoomPlayers(callback) {
+  const socket = getSocket();
+  if (socket) socket.on("ROOM_PLAYERS", callback);
+}

@@ -1,0 +1,27 @@
+ 
+const ALLOWED_ACTIONS = [
+  "PLAYER_ATTACK",
+  "PLAYER_SKILL",
+  "PLAYER_INTERACT",
+  "PLAYER_PICKUP"
+];
+
+function setupGameActions(io, socket) {
+  socket.on("GAME_ACTION", data => {
+    const roomId = socket.data.roomId;
+
+    if (!roomId || !data || typeof data !== "object") return;
+    if (!ALLOWED_ACTIONS.includes(data.action)) return;
+
+    const payload = {
+      playerId: socket.id,
+      action: data.action,
+      data: data.data || {},
+      timestamp: Date.now()
+    };
+
+    socket.to(roomId).emit("GAME_ACTION", payload);
+  });
+}
+
+module.exports = { setupGameActions };

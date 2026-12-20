@@ -1,0 +1,38 @@
+export function showDialog(title, message) {
+  let dialog = document.getElementById("npcDialog");
+
+  if (!dialog) {
+    dialog = document.createElement("div");
+    dialog.id = "npcDialog";
+
+    Object.assign(dialog.style, {
+      position: "fixed",
+      bottom: "100px",
+      left: "10%",
+      width: "80%",
+      padding: "18px",
+      background: "#102c22",
+      color: "white",
+      border: "2px solid gold",
+      borderRadius: "12px",
+      textAlign: "center",
+      zIndex: "20"
+    });
+
+    document.body.appendChild(dialog);
+  }
+
+  dialog.innerHTML = "";
+
+  const heading = document.createElement("h3");
+  heading.textContent = title;
+
+  const text = document.createElement("p");
+  text.textContent = message;
+
+  const button = document.createElement("button");
+  button.textContent = "TUTUP";
+  button.onclick = () => dialog.remove();
+
+  dialog.append(heading, text, button);
+}

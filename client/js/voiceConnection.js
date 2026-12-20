@@ -1,8 +1,8 @@
-
-
+ 
 import { getMicrophoneStream } from "./voiceChat.js";
 
 const peers = new Map();
+const pendingIce = new Map();
 
 const rtcConfig = {
   iceServers: [
@@ -37,9 +37,7 @@ function createPeer(playerId, socket) {
   };
 
   peer.ontrack = event => {
-    let audio = document.getElementById(
-      "voice-" + playerId
-    );
+    let audio = document.getElementById("voice-" + playerId);
 
     if (!audio) {
       audio = document.createElement("audio");
@@ -49,58 +47,111 @@ function createPeer(playerId, socket) {
     }
 
     audio.srcObject = event.streams[0];
-    audio.play().catch(() => {});
+    audio.play().catch(error => {
+      console.warn("Audio belum bisa diputar:", error);
+    });
   };
 
   peers.set(playerId, peer);
   return peer;
 }
 
-export async function callPlayer(playerId, socket) {
-  const peer = createPeer(playerId, socket);
+async function addPendingIce(playerId, peer) {
+  const candidates = pendingIce.get(playerId) || [];
 
-  const offer = await peer.createOffer();
-  await peer.setLocalDescription(offer);
+  for (const candidate of candidates) {
+    await peer.addIceCandidate(candidate);
+  }
 
-  socket.emit("VOICE_OFFER", {
-    target: playerId,
-    offer
-  });
+  pendingIce.delete(playerId);
 }
 
-export async function setupVoiceEvents(socket) {
-  socket.on("VOICE_OFFER", async data => {
-    const peer = createPeer(data.sender, socket);
+export async function callPlayer(playerId, socket) {
+  try {
+    if (!playerId || peers.has(playerId)) return;
 
-    await peer.setRemoteDescription(data.offer);
+    const peer = createPeer(playerId, socket);
 
-    const answer = await peer.createAnswer();
-    await peer.setLocalDescription(answer);
+    const offer = await peer.createOffer();
+    await peer.setLocalDescription(offer);
 
-    socket.emit("VOICE_ANSWER", {
-      target: data.sender,
-      answer
+    socket.emit("VOICE_OFFER", {
+      target: playerId,
+      offer
     });
+  } catch (error) {
+    console.error("Gagal memanggil pemain:", error);
+  }
+}
+
+export function setupVoiceEvents(socket) {
+  socket.on("VOICE_PLAYERS", async players => {
+    if (!Array.isArray(players)) return;
+
+    for (const playerId of players) {
+      await callPlayer(playerId, socket);
+    }
+  });
+
+  socket.on("VOICE_OFFER", async data => {
+    try {
+      if (!data?.sender || !data?.offer) return;
+
+      const peer = createPeer(data.sender, socket);
+
+      await peer.setRemoteDescription(data.offer);
+      await addPendingIce(data.sender, peer);
+
+      const answer = await peer.createAnswer();
+      await peer.setLocalDescription(answer);
+
+      socket.emit("VOICE_ANSWER", {
+        target: data.sender,
+        answer
+      });
+    } catch (error) {
+      console.error("Gagal menerima offer:", error);
+    }
   });
 
   socket.on("VOICE_ANSWER", async data => {
-    const peer = peers.get(data.sender);
+    try {
+      const peer = peers.get(data?.sender);
 
-    if (peer) {
+      if (!peer || !data?.answer) return;
+
       await peer.setRemoteDescription(data.answer);
+      await addPendingIce(data.sender, peer);
+    } catch (error) {
+      console.error("Gagal menerima answer:", error);
     }
   });
 
   socket.on("VOICE_ICE", async data => {
-    const peer = peers.get(data.sender);
+    try {
+      if (!data?.sender || !data?.candidate) return;
 
-    if (peer && data.candidate) {
+      const peer = peers.get(data.sender);
+
+      if (!peer || !peer.remoteDescription) {
+        const list = pendingIce.get(data.sender) || [];
+        list.push(data.candidate);
+        pendingIce.set(data.sender, list);
+        return;
+      }
+
       await peer.addIceCandidate(data.candidate);
+    } catch (error) {
+      console.error("ICE gagal:", error);
     }
   });
 
   socket.on("VOICE_PLAYER_LEFT", playerId => {
     closeVoiceConnection(playerId);
+  });
+
+  socket.on("VOICE_PLAYER_JOINED", () => {
+    // Pemain baru akan memulai koneksi melalui VOICE_PLAYERS.
   });
 }
 
@@ -112,13 +163,15 @@ export function closeVoiceConnection(playerId) {
     peers.delete(playerId);
   }
 
-  document.getElementById(
-    "voice-" + playerId
-  )?.remove();
+  pendingIce.delete(playerId);
+
+  document.getElementById("voice-" + playerId)?.remove();
 }
 
 export function closeAllVoiceConnections() {
   for (const id of [...peers.keys()]) {
     closeVoiceConnection(id);
   }
+
+  pendingIce.clear();
 }

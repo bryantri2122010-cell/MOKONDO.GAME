@@ -1,48 +1,43 @@
  
-let connection = null;
+import { connectServer, getSocket, disconnectServer } from "./socketClient.js";
+
 let connected = false;
 
 export function connectMultiplayer(serverURL) {
   return new Promise((resolve, reject) => {
     try {
-      connection = new WebSocket(serverURL);
+      const socket = connectServer(serverURL);
 
-      connection.onopen = () => {
+      socket.once("connect", () => {
         connected = true;
         resolve(true);
-      };
+      });
 
-      connection.onerror = () => {
+      socket.once("connect_error", error => {
         connected = false;
-        reject(new Error("Koneksi server gagal"));
-      };
-
-      connection.onclose = () => {
-        connected = false;
-      };
+        reject(error);
+      });
     } catch (error) {
       reject(error);
     }
   });
 }
 
-export function sendMultiplayer(data) {
-  if (!connected || !connection) return false;
+export function sendMultiplayer(type, data = {}) {
+  const socket = getSocket();
 
-  connection.send(JSON.stringify(data));
+  if (!socket?.connected) return false;
+
+  socket.emit(type, data);
   return true;
 }
 
-export function onMultiplayerMessage(callback) {
-  if (!connection) return;
+export function onMultiplayerMessage(type, callback) {
+  const socket = getSocket();
 
-  connection.onmessage = event => {
-    try {
-      callback(JSON.parse(event.data));
-    } catch {
-      console.warn("Pesan server tidak valid");
-    }
-  };
+  if (!socket) return;
+
+  socket.on(type, callback);
 }
 
 export function isMultiplayerConnected() {
@@ -50,7 +45,6 @@ export function isMultiplayerConnected() {
 }
 
 export function disconnectMultiplayer() {
-  if (connection) connection.close();
-  connection = null;
+  disconnectServer();
   connected = false;
 }

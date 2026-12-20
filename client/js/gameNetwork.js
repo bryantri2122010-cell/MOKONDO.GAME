@@ -1,48 +1,56 @@
 
-import { getSocket } from "./socketClient.js";
+const players = new Map();
 
-export function sendGameAction(action, data = {}) {
-  const socket = getSocket();
+function cleanPosition(position) {
+  const x = Number(position?.x);
+  const y = Number(position?.y);
 
-  if (!socket?.connected) return false;
+  if (!Number.isFinite(x) || !Number.isFinite(y)) {
+    return null;
+  }
 
-  const allowedActions = [
-    "PLAYER_ATTACK",
-    "PLAYER_SKILL",
-    "PLAYER_INTERACT",
-    "PLAYER_PICKUP",
-    "PLAYER_MOVE"
-  ];
+  if (Math.abs(x) > 100000 || Math.abs(y) > 100000) {
+    return null;
+  }
 
-  if (!allowedActions.includes(action)) return false;
-
-  socket.emit("GAME_ACTION", {
-    action,
-    data,
-    timestamp: Date.now()
-  });
-
-  return true;
+  return {
+    x,
+    y,
+    direction: String(position.direction || "down").slice(0, 10)
+  };
 }
 
-export function setupGameNetwork(callback) {
-  const socket = getSocket();
+function setupGameNetwork(io, socket) {
+  socket.on("PLAYER_MOVE", data => {
+    const roomId = socket.data.roomId;
+    if (!roomId) return;
 
-  if (!socket) return false;
+    const position = cleanPosition(data);
 
-  socket.on("GAME_ACTION", data => {
-    if (typeof callback === "function") {
-      callback(data);
+    if (!position) return;
+
+    players.set(socket.id, {
+      id: socket.id,
+      ...position
+    });
+
+    socket.to(roomId).emit("PLAYER_MOVED", {
+      id: socket.id,
+      ...position
+    });
+  });
+
+  socket.on("disconnect", () => {
+    const roomId = socket.data.roomId;
+
+    players.delete(socket.id);
+
+    if (roomId) {
+      socket.to(roomId).emit("PLAYER_LEFT", {
+        id: socket.id
+      });
     }
   });
-
-  return true;
 }
 
-export function removeGameNetwork() {
-  const socket = getSocket();
-
-  if (socket) {
-    socket.off("GAME_ACTION");
-  }
-}
+module.exports = { setupGameNetwork };

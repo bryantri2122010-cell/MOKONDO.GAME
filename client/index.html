@@ -1,0 +1,198 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MOKONDO GAME</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg,#071c42,#34206b,#087b83);
+  color: white;
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+#loading {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 20px;
+  background: linear-gradient(120deg,
+    #102b70,#542b9d,#087e9c,#168e67,#a15c28);
+  background-size: 400% 400%;
+  animation: rainbow 9s ease infinite;
+}
+
+@keyframes rainbow {
+  0% {background-position:0% 50%}
+  50% {background-position:100% 50%}
+  100% {background-position:0% 50%}
+}
+
+.logo {
+  font-size: clamp(30px,7vw,65px);
+  font-weight: 1000;
+  color: #fff;
+  text-shadow: 0 4px 0 #153d9b,
+               0 0 25px #00eaff;
+  letter-spacing: 3px;
+}
+
+.subtitle {
+  color: #ffe77b;
+  font-weight: bold;
+  margin-top: 8px;
+  letter-spacing: 4px;
+}
+
+.loading-text {
+  margin-top: 35px;
+  font-size: 15px;
+}
+
+.bar {
+  width: min(450px,85vw);
+  height: 23px;
+  border: 3px solid white;
+  border-radius: 30px;
+  overflow: hidden;
+  margin-top: 15px;
+  background: #172044;
+  box-shadow: 0 0 15px #00eaff;
+}
+
+#progress {
+  width: 0%;
+  height: 100%;
+  border-radius: 30px;
+  background: linear-gradient(90deg,
+    #00eaff,#00ff88,#ffe600,#ff4ba5,#a94cff);
+  transition: width .15s linear;
+}
+
+#percent {
+  font-size: 27px;
+  font-weight: bold;
+  margin-top: 12px;
+}
+
+#menu {
+  display: none;
+  min-height: 100vh;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 20px;
+}
+
+button {
+  padding: 14px 35px;
+  border: 0;
+  border-radius: 15px;
+  background: linear-gradient(90deg,#00d9ff,#00d982);
+  color: #07304a;
+  font-size: 17px;
+  font-weight: bold;
+  margin-top: 25px;
+  cursor: pointer;
+  box-shadow: 0 5px 20px #00d9ff66;
+}
+
+.info {
+  margin-top: 20px;
+  color: #d5eaff;
+  font-size: 13px;
+}
+
+@media (orientation: portrait) {
+  #loading::after {
+    content: "Putar HP ke posisi horizontal";
+    margin-top: 25px;
+    color: white;
+    font-weight: bold;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div id="loading">
+  <div class="logo">MOKONDO</div>
+  <div class="subtitle">GAME</div>
+
+  <div class="loading-text">
+    Sedang memuat dunia petualangan...
+  </div>
+
+  <div class="bar">
+    <div id="progress"></div>
+  </div>
+
+  <div id="percent">0%</div>
+  <div class="info">
+    Adventure Fantasy • Online Multiplayer
+  </div>
+</div>
+
+<div id="menu">
+  <div class="logo">MOKONDO</div>
+  <div class="subtitle">GAME</div>
+
+  <h2 style="margin-top:30px">
+    Selamat Datang, Petualang!
+  </h2>
+
+  <button onclick="startGame()">
+    MULAI PETUALANGAN
+  </button>
+
+  <div class="info">
+    Dunia Fantasy Menunggumu
+  </div>
+</div>
+
+<script>
+let progress = 0;
+
+const timer = setInterval(() => {
+  progress += 1;
+
+  document.getElementById("progress")
+    .style.width = progress + "%";
+
+  document.getElementById("percent")
+    .textContent = progress + "%";
+
+  if (progress >= 100) {
+    clearInterval(timer);
+
+    setTimeout(() => {
+      document.getElementById("loading").style.display = "none";
+      document.getElementById("menu").style.display = "flex";
+    }, 500);
+  }
+}, 40);
+
+function startGame() {
+  alert("Selamat datang di MOKONDO GAME!");
+}
+</script>
+
+</body>
+</html>

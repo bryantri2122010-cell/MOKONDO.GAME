@@ -1,11 +1,16 @@
+ 
 let localStream = null;
-let audioContext = null;
 let microphoneEnabled = false;
 
 export async function startMicrophone() {
   try {
     if (!navigator.mediaDevices?.getUserMedia) {
       throw new Error("Browser tidak mendukung microphone");
+    }
+
+    if (localStream) {
+      localStream.getTracks().forEach(track => track.stop());
+      localStream = null;
     }
 
     localStream = await navigator.mediaDevices.getUserMedia({
@@ -22,6 +27,7 @@ export async function startMicrophone() {
     return true;
   } catch (error) {
     console.error("Microphone gagal:", error);
+    microphoneEnabled = false;
     return false;
   }
 }

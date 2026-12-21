@@ -1,4 +1,4 @@
-
+ 
 import { getSocket } from "./socketClient.js";
 
 let currentVoiceRoom = null;
@@ -7,8 +7,10 @@ export function joinVoiceRoom(roomId) {
   const socket = getSocket();
 
   if (!socket?.connected || !roomId) return false;
+  if (currentVoiceRoom !== null) return false;
 
   socket.emit("VOICE_JOIN", { roomId });
+
   currentVoiceRoom = roomId;
 
   return true;
@@ -17,13 +19,14 @@ export function joinVoiceRoom(roomId) {
 export function leaveVoiceRoom() {
   const socket = getSocket();
 
-  if (!socket?.connected || !currentVoiceRoom) return false;
+  if (!currentVoiceRoom) return false;
 
-  socket.emit("VOICE_LEAVE", {
-    roomId: currentVoiceRoom
-  });
+  if (socket?.connected) {
+    socket.emit("VOICE_LEAVE");
+  }
 
   currentVoiceRoom = null;
+
   return true;
 }
 

@@ -1,4 +1,4 @@
-
+ 
 let socket = null;
 
 export function connectServer(serverURL) {
@@ -8,10 +8,16 @@ export function connectServer(serverURL) {
     throw new Error("Socket.IO client belum dimuat");
   }
 
+  if (socket) {
+    socket.connect();
+    return socket;
+  }
+
   socket = window.io(serverURL, {
     transports: ["websocket", "polling"],
     reconnection: true,
     reconnectionAttempts: 5,
+    reconnectionDelay: 1000,
     timeout: 10000
   });
 
@@ -19,8 +25,8 @@ export function connectServer(serverURL) {
     console.log("Terhubung:", socket.id);
   });
 
-  socket.on("disconnect", () => {
-    console.log("Koneksi terputus");
+  socket.on("disconnect", reason => {
+    console.log("Koneksi terputus:", reason);
   });
 
   socket.on("connect_error", error => {

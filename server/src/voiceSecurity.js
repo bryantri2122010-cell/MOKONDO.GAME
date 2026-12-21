@@ -1,68 +1,141 @@
 
-function setupVoiceSecurity(io, socket) {
-  socket.on("VOICE_JOIN", data => {
-    const gameRoom = socket.data.roomId;
-    const voiceRoom = data?.roomId;
+const {
+  setupVoiceSignaling
+} = require("./voiceSignaling");
 
-    if (!gameRoom || !voiceRoom) return;
-    if (gameRoom !== voiceRoom) return;
+const {
+  setupVoiceSecurity
+} = require("./voiceSecurity");
 
-    const voiceChannel = "voice:" + gameRoom;
+const { setupChat } = require("./chat");
+const { setupGameSync } = require("./gameSync");
+const { setupGameActions } = require("./gameActions");
 
-    if (socket.data.voiceRoom === gameRoom) return;
+const {
+  rooms,
+  createRoom,
+  joinRoom,
+  leaveRoom
+} = require("./rooms");
 
-    if (socket.data.voiceRoom) {
-      socket.leave("voice:" + socket.data.voiceRoom);
-    }
+const MAX_PLAYERS = 8;
 
-    const existingPlayers = Array.from(
-      io.sockets.sockets.values()
-    )
-      .filter(player =>
-        player.id !== socket.id &&
-        player.data.voiceRoom === gameRoom
-      )
-      .map(player => player.id);
+function setupSocket(io) {
+  io.on("connection", socket => {
+    console.log("Pemain terhubung:", socket.id);
 
-    socket.join(voiceChannel);
-    socket.data.voiceRoom = gameRoom;
+    setupGameSync(io, socket);
+    setupGameActions(io, socket);
+    setupVoiceSignaling(io, socket);
+    setupVoiceSecurity(io, socket);
+    setupChat(io, socket);
 
-    socket.emit("VOICE_PLAYERS", existingPlayers);
+    socket.on("PING", () => {
+      socket.emit("PONG", {
+        timestamp: Date.now()
+      });
+    });
 
-    socket.to(voiceChannel).emit(
-      "VOICE_PLAYER_JOINED",
-      socket.id
-    );
-  });
+    socket.on("ROOM_JOIN", data => {
+      const roomId = String(data?.roomId || "").trim();
+      const playerName = String(data?.playerName || "Pemain")
+        .trim()
+        .slice(0, 20);
 
-  socket.on("VOICE_LEAVE", () => {
-    const voiceRoom = socket.data.voiceRoom;
+      if (
+        !roomId ||
+        roomId.length > 30 ||
+        !/^[a-zA-Z0-9_-]+$/.test(roomId)
+      ) {
+        return socket.emit("ROOM_ERROR", {
+          message: "ID room tidak valid"
+        });
+      }
 
-    if (!voiceRoom) return;
+      if (socket.data.roomId === roomId) return;
 
-    const voiceChannel = "voice:" + voiceRoom;
+      if (socket.data.roomId) {
+        return socket.emit("ROOM_ERROR", {
+          message: "Keluar dari room lama terlebih dahulu"
+        });
+      }
 
-    socket.to(voiceChannel).emit(
-      "VOICE_PLAYER_LEFT",
-      socket.id
-    );
+      if (!rooms.has(roomId)) {
+        createRoom(roomId, socket.id);
+      }
 
-    socket.leave(voiceChannel);
-    socket.data.voiceRoom = null;
-  });
+      if (!joinRoom(roomId, socket.id)) {
+        return socket.emit("ROOM_ERROR", {
+          message: "Room penuh atau tidak tersedia"
+        });
+      }
 
-  socket.on("disconnect", () => {
-    const voiceRoom = socket.data.voiceRoom;
+      socket.join(roomId);
+      socket.data.roomId = roomId;
+      socket.data.playerName = playerName;
 
-    if (!voiceRoom) return;
+      socket.emit("ROOM_JOINED", {
+        roomId,
+        playerId: socket.id,
+        playerName
+      });
 
-    socket.to("voice:" + voiceRoom).emit(
-      "VOICE_PLAYER_LEFT",
-      socket.id
-    );
+      const room = rooms.get(roomId);
 
-    socket.data.voiceRoom = null;
+      io.to(roomId).emit("ROOM_PLAYERS", {
+        roomId,
+        players: room.players.map(id => ({
+          id,
+          name: id === socket.id
+            ? playerName
+            : "Pemain"
+        })),
+        maxPlayers: MAX_PLAYERS
+      });
+    });
+
+    socket.on("ROOM_LEAVE", data => {
+      const roomId = socket.data.roomId;
+
+      if (!roomId) return;
+      if (data?.roomId && data.roomId !== roomId) return;
+
+      if (socket.data.voiceRoom) {
+        socket.emit("VOICE_LEAVE");
+      }
+
+      socket.leave(roomId);
+      leaveRoom(roomId, socket.id);
+
+      socket.data.roomId = null;
+      socket.data.playerName = null;
+
+      io.to(roomId).emit("ROOM_PLAYERS", {
+        roomId,
+        players: (rooms.get(roomId)?.players || []).map(id => ({
+          id,
+          name: "Pemain"
+        })),
+        maxPlayers: MAX_PLAYERS
+      });
+
+      socket.emit("ROOM_LEFT", { roomId });
+    });
+
+    socket.on("disconnect", () => {
+      const roomId = socket.data.roomId;
+
+      if (roomId) {
+        leaveRoom(roomId, socket.id);
+
+        socket.to(roomId).emit("PLAYER_LEFT", {
+          id: socket.id
+        });
+      }
+
+      console.log("Pemain keluar:", socket.id);
+    });
   });
 }
 
-module.exports = { setupVoiceSecurity };
+module.exports = { setupSocket };

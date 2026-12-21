@@ -137,8 +137,6 @@ button:active {
   grid-column: 2;
   grid-row: 2;
 }
-
-#controls button:nth-child(4) {
   grid-column: 3;
   grid-row: 2;
 }
@@ -149,3 +147,5 @@ button:active {
   right: 10px;
   background: #a32929;
 }
+
+#controls button:nth-child(4) {

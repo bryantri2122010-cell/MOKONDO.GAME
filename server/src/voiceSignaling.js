@@ -15,31 +15,37 @@ function setupVoiceSignaling(io, socket) {
   }
 
   socket.on("VOICE_OFFER", data => {
-    const target = findAuthorizedTarget(data?.targetId);
+    if (!data?.offer) return;
+
+    const target = findAuthorizedTarget(data.target);
     if (!target) return;
 
     target.emit("VOICE_OFFER", {
-      from: socket.id,
+      sender: socket.id,
       offer: data.offer
     });
   });
 
   socket.on("VOICE_ANSWER", data => {
-    const target = findAuthorizedTarget(data?.targetId);
+    if (!data?.answer) return;
+
+    const target = findAuthorizedTarget(data.target);
     if (!target) return;
 
     target.emit("VOICE_ANSWER", {
-      from: socket.id,
+      sender: socket.id,
       answer: data.answer
     });
   });
 
   socket.on("VOICE_ICE", data => {
-    const target = findAuthorizedTarget(data?.targetId);
+    if (!data?.candidate) return;
+
+    const target = findAuthorizedTarget(data.target);
     if (!target) return;
 
     target.emit("VOICE_ICE", {
-      from: socket.id,
+      sender: socket.id,
       candidate: data.candidate
     });
   });

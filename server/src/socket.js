@@ -1,23 +1,16 @@
- 
+
 const {
   setupVoiceSignaling
 } = require("./voiceSignaling");
 
 const {
-  setupVoiceSecurity
+  setupVoiceSecurity,
+  leaveVoiceRoom
 } = require("./voiceSecurity");
 
-const {
-  setupChat
-} = require("./chat");
-
-const {
-  setupGameSync
-} = require("./gameSync");
-
-const {
-  setupGameActions
-} = require("./gameActions");
+const { setupChat } = require("./chat");
+const { setupGameSync } = require("./gameSync");
+const { setupGameActions } = require("./gameActions");
 
 const {
   rooms,
@@ -34,6 +27,9 @@ function setupSocket(io) {
 
     setupGameSync(io, socket);
     setupGameActions(io, socket);
+    setupVoiceSignaling(io, socket);
+    setupVoiceSecurity(io, socket);
+    setupChat(io, socket);
 
     socket.on("PING", () => {
       socket.emit("PONG", {
@@ -43,12 +39,16 @@ function setupSocket(io) {
 
     socket.on("ROOM_JOIN", data => {
       const roomId = String(data?.roomId || "").trim();
+
       const playerName = String(data?.playerName || "Pemain")
         .trim()
         .slice(0, 20);
 
-      if (!roomId || roomId.length > 30 ||
-          !/^[a-zA-Z0-9_-]+$/.test(roomId)) {
+      if (
+        !roomId ||
+        roomId.length > 30 ||
+        !/^[a-zA-Z0-9_-]+$/.test(roomId)
+      ) {
         return socket.emit("ROOM_ERROR", {
           message: "ID room tidak valid"
         });
@@ -57,10 +57,9 @@ function setupSocket(io) {
       if (socket.data.roomId === roomId) return;
 
       if (socket.data.roomId) {
-        socket.emit("ROOM_ERROR", {
+        return socket.emit("ROOM_ERROR", {
           message: "Keluar dari room lama terlebih dahulu"
         });
-        return;
       }
 
       if (!rooms.has(roomId)) {
@@ -103,6 +102,9 @@ function setupSocket(io) {
       if (!roomId) return;
       if (data?.roomId && data.roomId !== roomId) return;
 
+      // Keluar dari voice room terlebih dahulu
+      leaveVoiceRoom(socket);
+
       socket.leave(roomId);
       leaveRoom(roomId, socket.id);
 
@@ -121,15 +123,12 @@ function setupSocket(io) {
       socket.emit("ROOM_LEFT", { roomId });
     });
 
-    setupVoiceSignaling(io, socket);
-    setupVoiceSecurity(io, socket);
-    setupChat(io, socket);
-
     socket.on("disconnect", () => {
       const roomId = socket.data.roomId;
 
       if (roomId) {
         leaveRoom(roomId, socket.id);
+
         socket.to(roomId).emit("PLAYER_LEFT", {
           id: socket.id
         });
@@ -141,3 +140,4 @@ function setupSocket(io) {
 }
 
 module.exports = { setupSocket };
+ 

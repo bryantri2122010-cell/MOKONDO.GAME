@@ -23,7 +23,7 @@ function createPeer(playerId, socket) {
 
   const peer = new RTCPeerConnection(rtcConfig);
 
-  stream.getTracks().forEach(track => {
+  stream.getAudioTracks().forEach(track => {
     peer.addTrack(track, stream);
   });
 
@@ -43,16 +43,34 @@ function createPeer(playerId, socket) {
       audio = document.createElement("audio");
       audio.id = "voice-" + playerId;
       audio.autoplay = true;
+      audio.playsInline = true;
       document.body.appendChild(audio);
     }
 
     audio.srcObject = event.streams[0];
+
     audio.play().catch(error => {
       console.warn("Audio belum bisa diputar:", error);
     });
   };
 
+  peer.onconnectionstatechange = () => {
+    console.log(
+      "Voice connection:",
+      playerId,
+      peer.connectionState
+    );
+
+    if (
+      peer.connectionState === "failed" ||
+      peer.connectionState === "closed"
+    ) {
+      closeVoiceConnection(playerId);
+    }
+  };
+
   peers.set(playerId, peer);
+
   return peer;
 }
 
@@ -73,6 +91,7 @@ export async function callPlayer(playerId, socket) {
     const peer = createPeer(playerId, socket);
 
     const offer = await peer.createOffer();
+
     await peer.setLocalDescription(offer);
 
     socket.emit("VOICE_OFFER", {
@@ -81,6 +100,7 @@ export async function callPlayer(playerId, socket) {
     });
   } catch (error) {
     console.error("Gagal memanggil pemain:", error);
+    closeVoiceConnection(playerId);
   }
 }
 
@@ -100,9 +120,11 @@ export function setupVoiceEvents(socket) {
       const peer = createPeer(data.sender, socket);
 
       await peer.setRemoteDescription(data.offer);
+
       await addPendingIce(data.sender, peer);
 
       const answer = await peer.createAnswer();
+
       await peer.setLocalDescription(answer);
 
       socket.emit("VOICE_ANSWER", {
@@ -121,6 +143,7 @@ export function setupVoiceEvents(socket) {
       if (!peer || !data?.answer) return;
 
       await peer.setRemoteDescription(data.answer);
+
       await addPendingIce(data.sender, peer);
     } catch (error) {
       console.error("Gagal menerima answer:", error);
@@ -135,7 +158,9 @@ export function setupVoiceEvents(socket) {
 
       if (!peer || !peer.remoteDescription) {
         const list = pendingIce.get(data.sender) || [];
+
         list.push(data.candidate);
+
         pendingIce.set(data.sender, list);
         return;
       }
@@ -148,10 +173,6 @@ export function setupVoiceEvents(socket) {
 
   socket.on("VOICE_PLAYER_LEFT", playerId => {
     closeVoiceConnection(playerId);
-  });
-
-  socket.on("VOICE_PLAYER_JOINED", () => {
-    // Pemain baru akan memulai koneksi melalui VOICE_PLAYERS.
   });
 }
 

@@ -2,65 +2,153 @@
 import { startGame, stopGame } from "./game.js";
 import { state } from "./state.js";
 
-const loading = document.getElementById("loading");
-const menu = document.getElementById("menu");
-const settings = document.getElementById("settings");
-const info = document.getElementById("info");
-const gameScreen = document.getElementById("gameScreen");
+const $ = id => document.getElementById(id);
 
-const progressFill = document.getElementById("progressFill");
-const progressText = document.getElementById("progressText");
+const screens = [
+    "loading",
+    "startScreen",
+    "loginScreen",
+    "menu",
+    "modeScreen",
+    "roomScreen",
+    "gameScreen",
+    "settings",
+    "info",
+    "victoryScreen"
+];
 
-const show = element => element.classList.remove("hidden");
-const hide = element => element.classList.add("hidden");
+function showScreen(id) {
+    screens.forEach(screen => {
+        $(screen)?.classList.add("hidden");
+    });
+
+    $(id)?.classList.remove("hidden");
+}
 
 let progress = 0;
 
 const loadingTimer = setInterval(() => {
-  progress += 2;
+    progress += 2;
 
-  progressFill.style.width = progress + "%";
-  progressText.textContent = progress + "%";
+    if ($("progressFill")) {
+        $("progressFill").style.width = progress + "%";
+    }
 
-  if (progress >= 100) {
-    clearInterval(loadingTimer);
-    hide(loading);
-    show(menu);
-  }
+    if ($("progressText")) {
+        $("progressText").textContent = progress + "%";
+    }
+
+    if (progress >= 100) {
+        clearInterval(loadingTimer);
+        showScreen("startScreen");
+    }
 }, 50);
 
-document.getElementById("startBtn").addEventListener("click", () => {
-  hide(menu);
-  show(gameScreen);
-  startGame();
+// TOMBOL MAIN AWAL
+$("enterBtn")?.addEventListener("click", () => {
+    showScreen("loginScreen");
 });
 
-document.getElementById("settingsBtn").addEventListener("click", () => {
-  hide(menu);
-  show(settings);
+// LOGIN DEMO
+function enterLobby() {
+    const username = $("username")?.value.trim();
+
+    if (username) {
+        $("playerName").textContent = username;
+    } else {
+        $("playerName").textContent = "Petualang";
+    }
+
+    showScreen("menu");
+}
+
+$("loginBtn")?.addEventListener("click", () => {
+    if (!$("username").value.trim()) {
+        alert("Masukkan username terlebih dahulu!");
+        return;
+    }
+
+    enterLobby();
 });
 
-document.getElementById("infoBtn").addEventListener("click", () => {
-  hide(menu);
-  show(info);
+$("guestBtn")?.addEventListener("click", enterLobby);
+
+// LOBBY
+$("startBtn")?.addEventListener("click", () => {
+    showScreen("modeScreen");
 });
 
-document.getElementById("backSettings").addEventListener("click", () => {
-  show(menu);
-  hide(settings);
+// MODE SINGLE PLAYER
+$("singleBtn")?.addEventListener("click", () => {
+    showScreen("gameScreen");
+    startGame();
 });
 
-document.getElementById("backInfo").addEventListener("click", () => {
-  show(menu);
-  hide(info);
+// MODE MULTIPLAYER
+$("multiBtn")?.addEventListener("click", () => {
+    showScreen("roomScreen");
+
+    if ($("roomList")) {
+        $("roomList").innerHTML =
+            "<p>Hubungkan server untuk melihat daftar room.</p>";
+    }
 });
 
-document.getElementById("exitBtn").addEventListener("click", () => {
-  stopGame();
-  hide(gameScreen);
-  show(menu);
+// TURNAMEN
+$("tournamentBtn")?.addEventListener("click", () => {
+    alert("Mode turnamen akan segera tersedia!");
 });
 
-document.getElementById("musicToggle").addEventListener("change", event => {
-  state.music = event.target.checked;
+// ROOM
+$("refreshRooms")?.addEventListener("click", () => {
+    alert("Daftar room belum terhubung ke server.");
+});
+
+$("createRoomBtn")?.addEventListener("click", () => {
+    alert("Fitur buat room akan dihubungkan ke server.");
+});
+
+$("joinRoomBtn")?.addEventListener("click", () => {
+    alert("Fitur gabung room akan dihubungkan ke server.");
+});
+
+// PENGATURAN
+$("settingsBtn")?.addEventListener("click", () => {
+    showScreen("settings");
+});
+
+$("backSettings")?.addEventListener("click", () => {
+    showScreen("menu");
+});
+
+// INFO
+$("infoBtn")?.addEventListener("click", () => {
+    showScreen("info");
+});
+
+$("backInfo")?.addEventListener("click", () => {
+    showScreen("menu");
+});
+
+// KEMBALI
+document.querySelectorAll(".backBtn").forEach(button => {
+    button.addEventListener("click", () => {
+        showScreen(button.dataset.target);
+    });
+});
+
+// KELUAR GAME
+$("exitBtn")?.addEventListener("click", () => {
+    stopGame();
+    showScreen("menu");
+});
+
+// MUSIK
+$("musicToggle")?.addEventListener("change", event => {
+    state.music = event.target.checked;
+});
+
+// VICTORY
+$("victoryOk")?.addEventListener("click", () => {
+    showScreen("menu");
 });

@@ -1,65 +1,127 @@
-
+ 
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#071d18">
-  <title>MOKONDO GAME</title>
-  <link rel="stylesheet" href="css/style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <meta name="theme-color" content="#064e3b">
+    <title>MOKONDO GAME</title>
+    <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <div id="loading">
-    <h1>MOKONDO GAME</h1>
-    <p>Sedang memuat dunia petualangan...</p>
-    <div class="progress">
-      <div id="progressFill"></div>
-    </div>
-    <h2 id="progressText">0%</h2>
-    <small>DEVELOPER<br>BRYEN TRY WANDOKO</small>
-  </div>
 
-  <main id="menu" class="hidden">
-    <h1>MOKONDO GAME</h1>
-    <p>ADVENTURE FANTASY 2D</p>
-    <button id="startBtn">⚔ MULAI PETUALANGAN</button>
-    <button id="settingsBtn">⚙ PENGATURAN</button>
-    <button id="infoBtn">ⓘ INFO</button>
-    <p class="developer">BRYEN TRY WANDOKO</p>
-  </main>
+    <!-- LOADING -->
+    <section id="loading">
+        <h1>MOKONDO GAME</h1>
+        <p>Memulai petualangan...</p>
+        <div class="progress">
+            <div id="progressFill"></div>
+        </div>
+        <h2 id="progressText">0%</h2>
+    </section>
 
-  <section id="settings" class="panel hidden">
-    <h2>PENGATURAN</h2>
-    <label>
-      Musik
-      <input type="checkbox" id="musicToggle" checked>
-    </label>
-    <button id="backSettings">KEMBALI</button>
-  </section>
+    <!-- TOMBOL MAIN -->
+    <section id="startScreen" class="hidden">
+        <h1>MOKONDO GAME</h1>
+        <button id="enterBtn">MAIN</button>
+    </section>
 
-  <section id="info" class="panel hidden">
-    <h2>INFO GAME</h2>
-    <p>MOKONDO GAME versi 1.0.0</p>
-    <p>Adventure Fantasy 2D</p>
-    <p>Developer: BRYEN TRY WANDOKO</p>
-    <button id="backInfo">KEMBALI</button>
-  </section>
+    <!-- LOGIN -->
+    <section id="loginScreen" class="hidden panel">
+        <h2>LOGIN</h2>
+        <input id="username" placeholder="Username">
+        <input id="password" type="password" placeholder="Password">
+        <button id="loginBtn">LOGIN</button>
+        <button id="guestBtn">MASUK SEBAGAI TAMU</button>
+    </section>
 
-  <section id="gameScreen" class="hidden">
-    <canvas id="gameCanvas"></canvas>
-    <div id="hud">
-      <span id="levelText">LEVEL 1</span>
-      <span id="diamondText">💎 0</span>
-    </div>
-    <div id="controls">
-      <button data-key="left">◀</button>
-      <button data-key="up">▲</button>
-      <button data-key="down">▼</button>
-      <button data-key="right">▶</button>
-    </div>
-    <button id="exitBtn">KELUAR</button>
-  </section>
+    <!-- LOBBY -->
+    <main id="menu" class="hidden">
+        <header id="playerHud">
+            <div class="avatar">⚔️</div>
+            <div>
+                <strong id="playerName">Petualang</strong>
+                <p>LV. 1</p>
+            </div>
+            <div class="currency">🪙 0</div>
+            <div class="currency">💎 0</div>
+        </header>
 
-  <script type="module" src="js/main.js"></script>
+        <div id="lobbyCharacter">🧙</div>
+
+        <div id="lobbyButtons">
+            <button id="startBtn">⚔ MAIN</button>
+            <button id="settingsBtn">⚙ PENGATURAN</button>
+            <button id="infoBtn">ⓘ INFO</button>
+        </div>
+
+        <p class="developer">BRYEN TRY WANDOKO</p>
+    </main>
+
+    <!-- PILIH MODE -->
+    <section id="modeScreen" class="hidden panel">
+        <h2>PILIH MODE PERMAINAN</h2>
+        <button id="singleBtn">⚔ SINGLE PLAYER</button>
+        <button id="multiBtn">👥 MULTIPLAYER</button>
+        <button id="tournamentBtn">🏆 TURNAMEN</button>
+        <button class="backBtn" data-target="menu">KEMBALI</button>
+    </section>
+
+    <!-- DAFTAR ROOM -->
+    <section id="roomScreen" class="hidden panel">
+        <h2>DAFTAR ROOM</h2>
+        <div id="roomList">
+            <p>Belum terhubung ke server.</p>
+        </div>
+        <button id="refreshRooms">REFRESH</button>
+        <button id="createRoomBtn">BUAT ROOM</button>
+        <button id="joinRoomBtn">GABUNG</button>
+        <button class="backBtn" data-target="modeScreen">KEMBALI</button>
+    </section>
+
+    <!-- GAMEPLAY -->
+    <section id="gameScreen" class="hidden">
+        <canvas id="gameCanvas"></canvas>
+
+        <div id="hud">
+            <span id="levelText">LEVEL 1</span>
+            <span id="diamondText">💎 0</span>
+        </div>
+
+        <div id="controls">
+            <button data-key="left">◀</button>
+            <button data-key="up">▲</button>
+            <button data-key="down">▼</button>
+            <button data-key="right">▶</button>
+        </div>
+
+        <button id="exitBtn">KELUAR</button>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="settings" class="hidden panel">
+        <h2>PENGATURAN</h2>
+        <label>Musik <input type="checkbox" id="musicToggle" checked></label>
+        <button id="backSettings">KEMBALI</button>
+    </section>
+
+    <!-- INFO -->
+    <section id="info" class="hidden panel">
+        <h2>INFO GAME</h2>
+        <p>MOKONDO GAME</p>
+        <p>Adventure Fantasy 2D</p>
+        <p>Developer: BRYEN TRY WANDOKO</p>
+        <button id="backInfo">KEMBALI</button>
+    </section>
+
+    <!-- VICTORY -->
+    <section id="victoryScreen" class="hidden panel">
+        <h1>🏆 VICTORY!</h1>
+        <p>Petualangan berhasil diselesaikan!</p>
+        <p>🪙 100 &nbsp; ⭐ 50 &nbsp; 💎 1</p>
+        <button id="victoryOk">OK</button>
+    </section>
+
+    <script type="module" src="js/main.js"></script>
 </body>
 </html>
